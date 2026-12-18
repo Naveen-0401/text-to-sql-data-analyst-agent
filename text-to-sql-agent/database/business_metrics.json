@@ -1,0 +1,52 @@
+{
+  "dataset_notice": "Synthetic E-commerce Sales Analytics demonstration dataset (Indian Rupees, INR).",
+  "currency": {
+    "code": "INR",
+    "symbol": "₹",
+    "name": "Indian Rupees"
+  },
+  "metrics": [
+    {
+      "name": "Revenue",
+      "definition": "Sum of (order_items.quantity * order_items.unit_price) for orders with order_status = 'Completed'.",
+      "sql_rule": "SUM(oi.quantity * oi.unit_price) filtered to o.order_status = 'Completed'",
+      "notes": "Cancelled and Pending orders are excluded from revenue unless the user explicitly requests otherwise."
+    },
+    {
+      "name": "Total Orders",
+      "definition": "Number of distinct orders in analytics.orders.",
+      "sql_rule": "COUNT(DISTINCT o.order_id)",
+      "notes": "Always use COUNT(DISTINCT order_id) when joining order_items to avoid double-counting multi-item orders."
+    },
+    {
+      "name": "Average Order Value (AOV)",
+      "definition": "Completed-order revenue divided by the number of completed orders.",
+      "sql_rule": "ROUND(SUM(oi.quantity * oi.unit_price) / NULLIF(COUNT(DISTINCT o.order_id), 0), 2) WHERE o.order_status = 'Completed'",
+      "notes": "Excludes Pending and Cancelled orders unless explicitly requested."
+    },
+    {
+      "name": "Best-Selling Product",
+      "definition": "Product with the highest total quantity sold (from completed orders unless specified), unless the user specifies revenue.",
+      "sql_rule": "ORDER BY SUM(oi.quantity) DESC (with o.order_status = 'Completed')",
+      "notes": "If the user asks for highest revenue product, order by SUM(oi.quantity * oi.unit_price) DESC instead."
+    },
+    {
+      "name": "Current Date & Period Calculations",
+      "definition": "Current month and current year must be calculated using PostgreSQL CURRENT_DATE.",
+      "sql_rule": "DATE_TRUNC('month', o.order_date) = DATE_TRUNC('month', CURRENT_DATE) and EXTRACT(YEAR FROM o.order_date) = EXTRACT(YEAR FROM CURRENT_DATE)",
+      "notes": "Never hardcode dates for 'this month', 'last month', 'this year', or 'previous N days'."
+    },
+    {
+      "name": "Historical Product Price vs Catalog Price",
+      "definition": "Product revenue and order item amounts must use analytics.order_items.unit_price, not analytics.products.price.",
+      "sql_rule": "oi.quantity * oi.unit_price",
+      "notes": "products.price is the current catalog price; order_items.unit_price stores the price at purchase time."
+    },
+    {
+      "name": "Customer Spending",
+      "definition": "Total customer spending must be calculated using completed orders.",
+      "sql_rule": "SUM(oi.quantity * oi.unit_price) WHERE o.order_status = 'Completed'",
+      "notes": "Join customers -> orders -> order_items and filter o.order_status = 'Completed'."
+    }
+  ]
+}
